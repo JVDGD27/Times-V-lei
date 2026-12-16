@@ -1,0 +1,645 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Times do Vôlei</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: no celular, uma aba por vez com barra fixa embaixo (Jogo, Times, Montar, Lista). No computador, tudo empilhado.
+   Estilo: bordas pretas grossas, sombra dura deslocada, cores chapadas, selos quadrados inclinados. */
+:root{
+  --bg:#F1F0EB; --surface:#FFFFFF; --ink:#0E0E0E; --line:#0E0E0E; --muted:#555450; --soft:#E7E5DD;
+  --paper:#FFFFFF; --on:#0E0E0E; --yellow:#FFC800; --pink:#FF8FE8; --teal:#25B58A; --sel:#FFF0A0;
+  --bw:2.5px; --sh:4px 4px 0 var(--line);
+  --f:'Space Grotesk','Helvetica Neue',Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1E1E1C; --surface:#2C2C29; --ink:#F3F2EC; --line:#050505; --muted:#B8B6AA; --soft:#383834; --sel:#FFF0A0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1E1E1C; --surface:#2C2C29; --ink:#F3F2EC; --line:#050505; --muted:#B8B6AA; --soft:#383834; --sel:#FFF0A0; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.rule .hint{display:none}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.35;padding-inline:16px;padding-block:18px calc(104px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:2rem;line-height:1}
+h2{font-size:1.5rem;line-height:1.1}
+h3{font-size:1.5rem;line-height:1.05}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.app{max-width:1100px;margin-inline:auto;display:flex;flex-direction:column;gap:18px}
+.head{display:flex;flex-direction:column;gap:12px}
+.sub{margin:4px 0 0;color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px}
+.tile{border:var(--bw) solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--line);padding:8px 12px;display:flex;flex-direction:column;background:var(--paper);color:var(--on)}
+.tile b{font-size:1.9rem;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tile span{font-size:.78rem;font-weight:600}
+.tile.t2{background:var(--yellow)}.tile.t3{background:var(--pink)}
+.hint{margin:0;color:var(--muted);font-size:.9rem;font-weight:500}
+.sec{display:none;flex-direction:column;gap:14px}
+body[data-tab="game"] .sec[data-sec="game"],body[data-tab="teams"] .sec[data-sec="teams"],
+body[data-tab="setup"] .sec[data-sec="setup"],body[data-tab="list"] .sec[data-sec="list"]{display:flex}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.box{background:var(--surface);border:var(--bw) solid var(--line);border-radius:18px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;gap:12px;position:relative}
+input[type=text],select,textarea{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;min-width:0;font-weight:500}
+textarea{width:100%;resize:vertical}
+input[type=text]{flex:1 1 150px}
+select{font-weight:600}
+.btn,.bbtn{border:var(--bw) solid var(--line);border-radius:12px;box-shadow:3px 3px 0 var(--line);padding:10px 16px;min-height:46px;font-weight:700;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn{background:var(--surface);color:var(--ink)}
+.bbtn{background:var(--paper);color:var(--on)}
+.btn:active,.bbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.y{background:var(--yellow);color:var(--on)}
+.big{font-size:1.15rem;min-height:56px;padding:12px 22px}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:.9rem}
+.pill{display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:999px;background:var(--paper);color:var(--on);padding:2px 10px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.badge{position:absolute;top:-14px;right:-6px;width:46px;height:46px;border:var(--bw) solid var(--line);border-radius:13px;display:grid;place-items:center;transform:rotate(8deg);box-shadow:2px 2px 0 var(--line);background:var(--paper);color:var(--on);z-index:1}
+.badge.b2{transform:rotate(-7deg);background:var(--pink)}
+.badge.b1{background:var(--yellow)}
+.empty{color:var(--muted);text-align:center;padding:24px 8px;font-weight:600}
+
+/* chave */
+.rule{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px}
+.rule label{font-weight:700}
+.bracket{display:flex;flex-direction:column;gap:16px}
+.courtgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center}
+.vs{justify-self:center;font-weight:700;font-size:1.1rem;background:var(--ink);color:var(--bg);border-radius:999px;width:46px;height:46px;display:grid;place-items:center}
+.orow{--c:#888;color:var(--on)}
+.court{position:relative;background:var(--c);border:var(--bw) solid var(--line);border-radius:20px;box-shadow:5px 5px 0 var(--line);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.court .ctop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-right:44px}
+.mems{display:flex;flex-wrap:wrap;gap:6px}
+.cact{display:flex;gap:10px;align-items:center}
+.cact .win{flex:1;min-height:56px;font-size:1.2rem}
+.qh{font-size:1.15rem}
+.qlist{display:flex;flex-direction:column;gap:10px}
+.queue{background:var(--c);border:var(--bw) solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--line);padding:8px 8px 8px 4px;display:flex;align-items:center;gap:8px;min-width:0}
+.qn{font-weight:700;font-size:1.15rem;min-width:2.1rem;text-align:center;font-variant-numeric:tabular-nums}
+.qname{flex:1;min-width:0;display:flex;flex-direction:column}
+.qname b{font-size:1.1rem;line-height:1.1}
+.qname small{font-weight:600;opacity:.85}
+.grab{flex:none;width:36px;height:44px;display:grid;place-items:center;font-weight:700;letter-spacing:-3px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px}
+.grab:hover{background:rgba(0,0,0,.12)}
+.sq{flex:none;width:44px;height:44px;border:var(--bw) solid var(--line);border-radius:12px;background:var(--paper);color:var(--on);font-weight:700;cursor:pointer;padding:0;box-shadow:2px 2px 0 var(--line)}
+.sq:active{transform:translate(1px,1px);box-shadow:0 0 0 var(--line)}
+.sq:disabled{opacity:.35;cursor:default}
+.ghosting{opacity:.3}
+.dragov{position:fixed;inset:0;z-index:60;touch-action:none;cursor:grabbing}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;background:var(--c);color:var(--on);border:var(--bw) solid var(--line);border-radius:12px;box-shadow:4px 4px 0 var(--line);padding:10px 16px;font-weight:700;font-size:1.1rem}
+
+/* times */
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.card{--c:#888;position:relative;background:var(--c);color:var(--on);border:var(--bw) solid var(--line);border-radius:20px;box-shadow:5px 5px 0 var(--line);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card .pills{display:flex;flex-wrap:wrap;gap:6px}
+.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;background:var(--paper);color:var(--on);border:2px solid var(--line);border-radius:12px;padding:3px 6px 3px 3px}
+.m.sel{background:var(--sel);outline:3px solid var(--line)}
+.pick{flex:1 1 120px;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;border:0;background:transparent;text-align:left;cursor:pointer;padding:4px 6px;font-weight:700;color:var(--on)}
+.pick .nm{overflow-wrap:anywhere}
+.g{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:700;background:var(--soft);color:var(--on);border:2px solid var(--line)}
+.g.fem{border-radius:7px}
+.cnt{display:flex;align-items:center;gap:4px;margin-left:auto}
+.cnt button{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:#ECEAE2;color:var(--on);font-size:1.2rem;font-weight:700;cursor:pointer;line-height:1;padding:0}
+.cnt button:active{transform:scale(.94)}
+.cnt span{display:flex;flex-direction:column;align-items:center;min-width:56px;color:var(--on)}
+.cnt span b{font-size:1.25rem;line-height:1;font-variant-numeric:tabular-nums}
+.cnt span em{font-style:normal;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.7}
+.drop{border:var(--bw) dashed var(--line);background:transparent;color:var(--on);border-radius:12px;min-height:46px;font-weight:700;cursor:pointer}
+.drop:active{background:var(--paper)}
+.tip{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:600}
+.tip .btn{background:var(--bg);color:var(--ink)}
+
+/* montar */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.cw{display:flex;align-items:center;gap:4px}
+.cchip{display:flex;align-items:center;gap:8px;min-height:46px;background:var(--c);color:var(--on);border:var(--bw) solid var(--line);border-radius:999px;box-shadow:3px 3px 0 var(--line);padding:6px 16px 6px 8px;font-weight:700;cursor:pointer}
+.cchip i{width:22px;height:22px;border-radius:50%;background:var(--c);border:2px solid var(--line);display:block;box-shadow:inset 0 0 0 3px var(--paper)}
+.cchip[aria-pressed="false"]{background:var(--surface);color:var(--muted);box-shadow:none;text-decoration:line-through}
+.cchip[aria-pressed="false"] i{box-shadow:none;opacity:.5}
+.cx{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:1.4rem;width:36px;height:44px;border-radius:10px}
+.colorin{width:50px;height:46px;padding:2px;border:2px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer}
+
+/* lista */
+.example{background:var(--yellow);color:var(--on);border:2px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:600;font-size:.9rem}
+.confirm{background:var(--soft);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:var(--surface);border:var(--bw) solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--line);padding:8px}
+.pl input[type=text]{flex:1 1 130px;padding:9px 10px}
+.pl .cnt button{background:var(--bg);color:var(--ink)}
+.pl .cnt span{color:var(--ink)}
+.gbtn{border:2px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink);min-height:40px;min-width:78px;font-weight:700;cursor:pointer}
+.gbtn.f{background:var(--pink);color:var(--on)}
+.gbtn.mm{background:var(--yellow);color:var(--on)}
+.br{flex-basis:100%;height:0}
+.pbtn{min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:999px;background:var(--teal);color:var(--on);font-weight:700;cursor:pointer}
+.pbtn[aria-pressed="false"]{background:var(--surface);color:var(--muted)}
+.pl.off .pn{text-decoration:line-through;opacity:.55}
+.pl.off .gbtn,.pl.off .cnt{opacity:.55}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:6px 14px;border:var(--bw) solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--yellow);color:var(--on);box-shadow:3px 3px 0 var(--line)}
+.x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:1.5rem;line-height:1;width:40px;height:40px;border-radius:10px}
+.x:hover{background:var(--soft);color:var(--ink)}
+
+/* barra de abas (celular) */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:var(--bw) solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+.nav button{border:var(--bw) solid transparent;background:transparent;border-radius:14px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.78rem;font-weight:700;color:var(--muted);cursor:pointer}
+.nav button[aria-current="page"]{background:var(--yellow);border-color:var(--line);color:var(--on);box-shadow:2px 2px 0 var(--line)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border:var(--bw) solid var(--line);padding:10px 16px;border-radius:12px;font-weight:700;z-index:70;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+
+@media (min-width:700px){
+  .rule .hint{display:block}
+  .courtgrid{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .head{flex-direction:row;align-items:flex-end;justify-content:space-between}
+}
+@media (min-width:900px){
+  body{padding-block:28px 56px}
+  .nav{display:none}
+  .toast{bottom:24px}
+  .app{gap:28px}
+  .sec,body[data-tab] .sec[data-sec]{display:flex}
+  main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+  .sec[data-sec="game"],.sec[data-sec="teams"]{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.btn,.bbtn{transition:none}}
+</style>
+
+<div class="app">
+  <header class="head">
+    <div>
+      <h1>Times do Vôlei</h1>
+      <p class="sub">Padre Francisco</p>
+    </div>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <section class="sec" data-sec="game">
+      <h2>Chave dos jogos</h2>
+      <div class="box rule">
+        <label for="limit">Quem ganha sai depois de</label>
+        <select id="limit"><option value="1">1 vitória</option><option value="2">2 vitórias seguidas</option><option value="3">3 vitórias seguidas</option></select>
+        <span class="hint">O perdedor sai na hora.</span>
+      </div>
+      <div class="bracket" id="bracket"></div>
+      <p class="hint">Segure o ⋮⋮ e arraste, ou use as setas, para mudar a ordem.</p>
+    </section>
+
+    <section class="sec" data-sec="teams">
+      <div class="row" style="justify-content:space-between">
+        <h2>Times</h2>
+        <button class="btn y" id="drawBtn2" type="button">Sortear de novo</button>
+      </div>
+      <p class="hint">Toque em um jogador e depois em outro para trocar de time.</p>
+      <div class="tip" id="tip" hidden>
+        <span id="tipText"></span>
+        <button class="btn sm" id="tipCancel" type="button">Cancelar</button>
+      </div>
+      <div class="teams" id="teams"></div>
+    </section>
+
+    <section class="sec" data-sec="setup">
+      <h2>Montar os times</h2>
+      <div class="box">
+        <div class="badge b1" aria-hidden="true" data-icon="plus"></div>
+        <h3 style="font-size:1.25rem">Quem veio</h3>
+        <label class="hint" for="bulk">Cole os nomes, um por linha, e escolha se são homens ou mulheres.</label>
+        <textarea id="bulk" rows="5" placeholder="Maria&#10;João&#10;Ana"></textarea>
+        <div class="row">
+          <button class="btn y" id="bulkH" type="button">Adicionar como homens</button>
+          <button class="btn" id="bulkM" type="button" style="background:var(--pink);color:var(--on)">Adicionar como mulheres</button>
+        </div>
+        <form class="row" id="addForm">
+          <input type="text" id="addName" placeholder="Ou digite um nome" autocomplete="off">
+          <select id="addG" aria-label="Homem ou mulher"><option value="H">Homem</option><option value="M">Mulher</option></select>
+          <button class="btn" type="submit">Adicionar</button>
+        </form>
+      </div>
+      <div class="box">
+        <h3 style="font-size:1.25rem">Cores dos times</h3>
+        <p class="hint">Toque numa cor para ligar ou desligar. Cada cor ligada vira um time.</p>
+        <div class="chips" id="chips"></div>
+        <form class="row" id="colorForm">
+          <input type="text" id="cName" placeholder="Nome da nova cor" autocomplete="off">
+          <input type="color" id="cHex" class="colorin" value="#14B8A6" aria-label="Escolher cor">
+          <button class="btn" type="submit">Adicionar cor</button>
+        </form>
+        <div class="row">
+          <label for="maxTeam" style="font-weight:700">Máximo por time</label>
+          <select id="maxTeam"><option value="4">4 pessoas</option><option value="5">5 pessoas</option><option value="6">6 pessoas</option><option value="7">7 pessoas</option><option value="8">8 pessoas</option></select>
+        </div>
+        <p class="hint" id="sizeHint"></p>
+      </div>
+      <button class="bbtn y big" id="drawBtn" type="button">Sortear times</button>
+    </section>
+
+    <section class="sec" data-sec="list">
+      <div class="row" style="justify-content:space-between">
+        <h2>Jogadores</h2>
+        <div class="row">
+          <button class="btn sm" id="allBtn" type="button">Todos vieram</button>
+          <button class="btn sm" id="zeroBtn" type="button">Zerar partidas</button>
+          <button class="btn sm" id="clearBtn" type="button">Limpar lista</button>
+        </div>
+      </div>
+      <div class="confirm" id="confirm" hidden>
+        <div class="row"><span id="confirmText" style="font-weight:700"></span>
+          <button class="btn sm y" id="yes" type="button">Sim</button>
+          <button class="btn sm" id="no" type="button">Cancelar</button>
+        </div>
+      </div>
+      <div class="example" id="example">Nomes de exemplo. Toque em Limpar lista e cole os nomes reais.</div>
+      <div class="seg" id="seg" role="group" aria-label="Filtrar jogadores"></div>
+      <ul class="plist" id="plist"></ul>
+    </section>
+  </main>
+</div>
+
+<nav class="nav" id="nav" aria-label="Seções">
+  <button type="button" data-tab="game"><span data-icon="trophy"></span>Jogo</button>
+  <button type="button" data-tab="teams"><span data-icon="users"></span>Times</button>
+  <button type="button" data-tab="setup"><span data-icon="plus"></span>Montar</button>
+  <button type="button" data-tab="list"><span data-icon="list"></span>Lista</button>
+</nav>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  var KEY='times-cores-volei-v1';
+  var $=function(id){return document.getElementById(id)};
+  var DEF=[['vermelho','Vermelho','#F2545B'],['azul','Azul','#4D8BFF'],['amarelo','Amarelo','#FFC800'],['verde','Verde','#25B58A'],['rosa','Rosa','#FF8FE8'],['laranja','Laranja','#FF8A3D'],['roxo','Roxo','#A27BFF']];
+  var ICONS={
+    trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5v1a3 3 0 0 0 3 3"/><path d="M16 6h3v1a3 3 0 0 1-3 3"/><path d="M12 13v4"/><path d="M9 20h6"/><path d="M10 17h4"/>',
+    users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.8 0 5 2.2 5 5"/>',
+    plus:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'
+  };
+  function icon(n){return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>'}
+
+  var state=load()||sample();
+  var sel=null,pending=null,drag=null,tab='game',filter='all';
+  function here(p){return p.present!==false}
+  function byName(a,b){return a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})}
+
+  function sample(){
+    var men=['Bruno','Carlos','Diego','Eduardo','Felipe','Gustavo','Henrique','Igor','João','Lucas','Marcos','Nelson','Otávio','Paulo'];
+    var wom=['Ana','Beatriz','Camila','Daniela','Eliane','Fernanda','Gabriela','Helena','Isabela','Juliana','Karina','Larissa','Mariana','Natália'];
+    var p=[],id=1;
+    men.forEach(function(n,i){p.push({id:id++,name:n,g:'H',games:i%4})});
+    wom.forEach(function(n,i){p.push({id:id++,name:n,g:'M',games:(i+1)%4})});
+    var s={players:p,nextId:id,colors:DEF.map(function(c){return {id:c[0],name:c[1],hex:c[2],on:true,custom:false}}),teams:[],example:true,limit:2,max:6};
+    s.teams=deal(s);s.order=s.teams.map(function(t){return t.colorId});return s;
+  }
+  function load(){
+    try{
+      var s=localStorage.getItem(KEY);
+      if(s){
+        var o=JSON.parse(s);
+        if(o&&o.players&&o.colors){
+          o.colors.forEach(function(c){if(!c.custom)DEF.forEach(function(d){if(d[0]===c.id)c.hex=d[2]})});
+          o.teams=o.teams||[];o.max=o.max||6;return o;
+        }
+      }
+    }catch(e){}
+    return null;
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},2600)}
+  function byId(id){for(var i=0;i<state.players.length;i++)if(state.players[i].id===id)return state.players[i];return null}
+  function colorOf(id){for(var i=0;i<state.colors.length;i++)if(state.colors[i].id===id)return state.colors[i];return null}
+  function teamOf(cid){for(var i=0;i<state.teams.length;i++)if(state.teams[i].colorId===cid)return state.teams[i];return null}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+  /* Sorteio: mulheres e homens são distribuídos em sequência pelos times, um de cada vez.
+     Os homens continuam de onde as mulheres pararam, então o total de cada time também fica equilibrado. */
+  function teamCount(s){
+    var act=s.colors.filter(function(c){return c.on}).length;
+    return Math.min(act,Math.max(2,Math.ceil(s.players.filter(here).length/(s.max||6))));
+  }
+  function deal(s){
+    var act=shuffle(s.colors.filter(function(c){return c.on}));
+    if(act.length<2)return [];
+    var max=s.max||6,k=teamCount(s);
+    var teams=act.slice(0,k).map(function(c){return {colorId:c.id,ids:[]}});
+    var W=shuffle(s.players.filter(function(p){return p.g==='M'&&here(p)}));
+    var Mn=shuffle(s.players.filter(function(p){return p.g==='H'&&here(p)}));
+    var all=W.concat(Mn),cap=max*k;
+    if(all.length>cap){
+      var out=shuffle(all.slice()).slice(0,all.length-cap);
+      all=all.filter(function(p){return out.indexOf(p)<0});
+    }
+    var i=0;
+    all.forEach(function(p){teams[i%teams.length].ids.push(p.id);i++});
+    return teams;
+  }
+  function draw(){
+    var act=state.colors.filter(function(c){return c.on});
+    if(act.length<2){toast('Ligue pelo menos duas cores');return}
+    if(state.players.filter(here).length<2){toast('Marque pelo menos 2 jogadores presentes');return}
+    state.teams=deal(state);state.order=state.teams.map(function(t){return t.colorId});state.streak=null;sel=null;
+    save();render();setTab('game');
+    var left=unassigned().length;
+    toast(left?left+' ficaram sem time (limite de '+(state.max||6)+' por time). Ligue mais cores para encaixar todos.':state.teams.length+' times de até '+(state.max||6)+' pessoas');
+  }
+  function clean(){
+    var seen={};
+    state.teams=state.teams.filter(function(t){return colorOf(t.colorId)}).map(function(t){
+      t.ids=t.ids.filter(function(id){if(!byId(id)||!here(byId(id))||seen[id])return false;seen[id]=1;return true});return t;
+    });
+  }
+  function unassigned(){
+    var inT={};state.teams.forEach(function(t){t.ids.forEach(function(id){inT[id]=1})});
+    return state.players.filter(function(p){return here(p)&&!inT[p.id]}).sort(byName);
+  }
+  function locate(id){
+    for(var i=0;i<state.teams.length;i++){var k=state.teams[i].ids.indexOf(id);if(k>=0)return {t:i,k:k}}
+    return {t:-1,k:-1};
+  }
+  function pickPlayer(id){
+    if(sel===null){sel=id}
+    else if(sel===id){sel=null}
+    else{
+      var a=locate(sel),b=locate(id);
+      if(a.t===b.t){sel=id}
+      else{
+        if(a.t>=0&&b.t>=0){state.teams[a.t].ids[a.k]=id;state.teams[b.t].ids[b.k]=sel}
+        else if(a.t>=0){state.teams[a.t].ids[a.k]=id}
+        else if(b.t>=0){state.teams[b.t].ids[b.k]=sel}
+        sel=null;save();
+      }
+    }
+    renderTeams();renderBracket();
+  }
+  function moveTo(ti){
+    if(sel===null)return;
+    if(ti>=0&&state.teams[ti].ids.length>=(state.max||6)){toast('Time cheio: máximo de '+(state.max||6)+' pessoas. Troque por alguém do time.');return}
+    state.teams.forEach(function(t){var k=t.ids.indexOf(sel);if(k>=0)t.ids.splice(k,1)});
+    if(ti>=0)state.teams[ti].ids.push(sel);
+    sel=null;save();renderTeams();renderBracket();
+  }
+  function addNames(lines,g){
+    var n=0;
+    lines.forEach(function(raw){
+      var name=raw.replace(/^\s*(\d+\s*[.)\-:]|[-*•])\s*/,'').trim();
+      if(!name)return;
+      state.players.push({id:state.nextId++,name:name,g:g,games:0,present:true});n++;
+    });
+    if(n&&state.example)state.example=false;
+    return n;
+  }
+
+  /* ordem dos times: os dois primeiros estão em quadra */
+  function syncOrder(){
+    var ids=state.teams.map(function(t){return t.colorId});
+    var o=(state.order||[]).filter(function(id){return ids.indexOf(id)>=0});
+    ids.forEach(function(id){if(o.indexOf(id)<0)o.push(id)});
+    state.order=o;
+  }
+  function fixStreak(){if(state.streak&&state.order.indexOf(state.streak.id)>1)state.streak=null}
+  function moveRow(i,d){
+    var o=state.order,j=i+d;if(j<0||j>=o.length)return;
+    var t=o[i];o[i]=o[j];o[j]=t;fixStreak();save();renderBracket();renderTeams();
+  }
+  function winGame(cid){
+    syncOrder();var o=state.order;
+    if(o.length<2||(o[0]!==cid&&o[1]!==cid))return;
+    var loser=o[0]===cid?o[1]:o[0],limit=state.limit||2,rest=o.slice(2),msg;
+    [cid,loser].forEach(function(id){var t=teamOf(id);if(t)t.ids.forEach(function(pid){byId(pid).games++})});
+    var n=(state.streak&&state.streak.id===cid)?state.streak.n+1:1;
+    if(n>=limit){
+      state.order=rest.concat([cid,loser]);state.streak=null;
+      msg='Time '+colorOf(cid).name+' fez '+n+(n===1?' vitória':' vitórias seguidas')+' e sai. Em quadra: '+colorOf(state.order[0]).name+' e '+colorOf(state.order[1]).name+'.';
+    }else{
+      state.order=[cid].concat(rest,[loser]);state.streak={id:cid,n:n};
+      msg='Time '+colorOf(cid).name+' fica. Entra o time '+colorOf(state.order[1]).name+'.';
+    }
+    save();renderBracket();renderTeams();renderList();toast(msg);
+  }
+
+  function counter(p){
+    return '<div class="cnt"><button type="button" data-act="dec" data-id="'+p.id+'" aria-label="Menos uma partida de '+esc(p.name)+'">−</button>'+
+      '<span><b>'+p.games+'</b><em>partidas</em></span>'+
+      '<button type="button" data-act="inc" data-id="'+p.id+'" aria-label="Mais uma partida de '+esc(p.name)+'">+</button></div>';
+  }
+  function gtag(p){return '<span class="g '+(p.g==='M'?'fem':'mas')+'" title="'+(p.g==='M'?'Mulher':'Homem')+'">'+p.g+'</span>'}
+  function member(p){
+    return '<li class="m'+(sel===p.id?' sel':'')+'"><button type="button" class="pick" data-act="pick" data-id="'+p.id+'">'+gtag(p)+'<span class="nm">'+esc(p.name)+'</span></button>'+counter(p)+'</li>';
+  }
+
+  function renderStats(){
+    var pr=state.players.filter(here),h=pr.filter(function(p){return p.g==='H'}).length,m=pr.length-h;
+    $('stats').innerHTML='<div class="tile"><b>'+pr.length+'</b><span>presentes</span></div>'+
+      '<div class="tile t2"><b>'+h+'</b><span>homens</span></div><div class="tile t3"><b>'+m+'</b><span>mulheres</span></div>';
+    $('example').hidden=!state.example;
+    var n=pr.length,mx=state.max||6,k=teamCount(state),txt;
+    if(!n)txt='Adicione jogadores para ver quantos times saem.';
+    else if(n>mx*k)txt=n+' pessoas: '+k+' times de '+mx+' e '+(n-mx*k)+' ficam sem time. Ligue mais cores para encaixar todos.';
+    else txt=n+' pessoas: '+k+' times de '+Math.floor(n/k)+(n%k?' a '+Math.ceil(n/k):'')+' pessoas.';
+    $('sizeHint').textContent=txt;
+  }
+  function renderChips(){
+    $('chips').innerHTML=state.colors.map(function(c){
+      return '<span class="cw"><button type="button" class="cchip" style="--c:'+c.hex+'" aria-pressed="'+c.on+'" data-act="tog" data-cid="'+esc(c.id)+'"><i></i>'+esc(c.name)+'</button>'+
+        (c.custom?'<button type="button" class="cx" data-act="delc" data-cid="'+esc(c.id)+'" aria-label="Remover cor '+esc(c.name)+'">×</button>':'')+'</span>';
+    }).join('');
+  }
+
+  function courtRow(id,i){
+    var c=colorOf(id),t=teamOf(id),ms=t?t.ids.map(byId).sort(byName):[];
+    var st=state.streak&&state.streak.id===id?'<span class="pill">'+state.streak.n+' de '+(state.limit||2)+' vitórias seguidas</span>':'';
+    return '<article class="orow court'+(drag&&drag.id===id?' ghosting':'')+'" data-i="'+i+'" data-cid="'+esc(id)+'" style="--c:'+c.hex+'">'+
+      '<div class="badge'+(i?' b2':' b1')+'" aria-hidden="true">'+icon('trophy')+'</div>'+
+      '<div class="ctop"><span class="grab" role="button" aria-label="Arrastar o time '+esc(c.name)+'">⋮⋮</span><span class="pill">Em quadra</span><span class="pill">'+ms.length+' pessoas</span>'+st+'</div>'+
+      '<h3>Time '+esc(c.name)+'</h3>'+
+      '<div class="mems">'+ms.map(function(p){return '<span class="pill">'+esc(p.name)+'</span>'}).join('')+'</div>'+
+      '<div class="cact"><button type="button" class="bbtn y win" data-act="win" data-cid="'+esc(id)+'">Venceu</button>'+
+      '<button type="button" class="sq" data-act="down" data-i="'+i+'" aria-label="Mandar o time '+esc(c.name)+' para baixo na ordem">▼</button></div></article>';
+  }
+  function queueRow(id,i,last){
+    var c=colorOf(id),t=teamOf(id),n=t?t.ids.length:0;
+    return '<div class="orow queue'+(drag&&drag.id===id?' ghosting':'')+'" data-i="'+i+'" data-cid="'+esc(id)+'" style="--c:'+c.hex+'">'+
+      '<span class="grab" role="button" aria-label="Arrastar o time '+esc(c.name)+'">⋮⋮</span><span class="qn">'+(i-1)+'º</span>'+
+      '<div class="qname"><b>Time '+esc(c.name)+'</b><small>'+n+' pessoas</small></div>'+
+      '<button type="button" class="sq" data-act="up" data-i="'+i+'" aria-label="Subir o time '+esc(c.name)+'">▲</button>'+
+      '<button type="button" class="sq" data-act="down" data-i="'+i+'" aria-label="Descer o time '+esc(c.name)+'"'+(last?' disabled':'')+'>▼</button></div>';
+  }
+  function renderBracket(){
+    clean();syncOrder();
+    var o=state.order;
+    if(o.length<2){$('bracket').innerHTML='<div class="box empty">A chave aparece depois do sorteio. Vá em Montar, adicione os nomes e toque em Sortear times.</div>';return}
+    var rest=o.slice(2).map(function(id,k){return queueRow(id,k+2,k+2===o.length-1)}).join('');
+    $('bracket').innerHTML='<div class="courtgrid">'+courtRow(o[0],0)+'<div class="vs">VS</div>'+courtRow(o[1],1)+'</div>'+
+      (rest?'<h3 class="qh">Próximos</h3><div class="qlist">'+rest+'</div>':'<p class="hint">Só há dois times. Quem perder volta para a fila.</p>');
+  }
+  function renderTeams(){
+    clean();syncOrder();
+    var tipOn=sel!==null,from=tipOn?locate(sel).t:-2,html='';
+    $('tip').hidden=!tipOn;
+    if(tipOn)$('tipText').textContent=byId(sel).name+' selecionado. Toque em outro jogador para trocar.';
+    if(!state.teams.length){
+      $('teams').innerHTML='<div class="box empty" style="grid-column:1/-1">Ainda não há times. Vá em Montar e toque em Sortear times.</div>';return;
+    }
+    var idxs=state.teams.map(function(t,i){return i}).sort(function(a,b){
+      return state.order.indexOf(state.teams[a].colorId)-state.order.indexOf(state.teams[b].colorId);
+    });
+    idxs.forEach(function(i){
+      var t=state.teams[i],c=colorOf(t.colorId),ms=t.ids.map(byId).sort(byName);
+      var h=ms.filter(function(p){return p.g==='H'}).length;
+      var pos=state.order.indexOf(t.colorId);
+      var where=pos<2?'Em quadra':(pos-1)+'º da fila';
+      html+='<div class="card" style="--c:'+c.hex+'"><h3>Time '+esc(c.name)+'</h3>'+
+        '<div class="pills"><span class="pill">'+where+'</span><span class="pill">'+ms.length+' pessoas</span><span class="pill">'+h+' H</span><span class="pill">'+(ms.length-h)+' M</span></div>'+
+        '<ul class="mlist">'+ms.map(member).join('')+'</ul>'+
+        '<button type="button" class="bbtn" data-act="played" data-t="'+i+'">Jogou +1 partida</button>'+
+        (tipOn&&from!==i?'<button type="button" class="drop" data-act="drop" data-t="'+i+'">Mover para cá</button>':'')+'</div>';
+    });
+    var un=unassigned();
+    if(un.length||(tipOn&&from>=0)){
+      html+='<div class="card" style="--c:#CFCDC4"><h3>Sem time</h3><div class="pills"><span class="pill">'+un.length+' pessoas</span></div>'+
+        '<ul class="mlist">'+un.map(member).join('')+'</ul>'+
+        (tipOn&&from!==-1?'<button type="button" class="drop" data-act="drop" data-t="-1">Mover para cá</button>':'')+'</div>';
+    }
+    $('teams').innerHTML=html;
+  }
+  function renderList(){
+    renderSeg();
+    var list=state.players.filter(function(p){return filter==='all'||(filter==='A'?!here(p):p.g===filter)}).sort(byName);
+    $('plist').innerHTML=list.length?list.map(function(p){
+      return '<li class="pl'+(here(p)?'':' off')+'" data-id="'+p.id+'"><button type="button" class="gbtn '+(p.g==='M'?'f':'mm')+'" data-act="gen" data-id="'+p.id+'" title="Trocar entre homem e mulher">'+(p.g==='M'?'Mulher':'Homem')+'</button>'+
+        '<input type="text" class="pn" value="'+esc(p.name)+'" aria-label="Nome"><button type="button" class="x" data-act="rm" data-id="'+p.id+'" aria-label="Remover '+esc(p.name)+'">×</button><span class="br"></span><button type="button" class="pbtn" data-act="pres" data-id="'+p.id+'" aria-pressed="'+here(p)+'" aria-label="Presença de '+esc(p.name)+'">'+(here(p)?'Veio':'Faltou')+'</button>'+counter(p)+'</li>';
+    }).join(''):'<li class="box empty" style="grid-column:1/-1">'+(state.players.length?'Ninguém neste filtro.':'Nenhum jogador. Cole os nomes em Montar.')+'</li>';
+  }
+  function renderSeg(){
+    var h=state.players.filter(function(p){return p.g==='H'}).length,m=state.players.length-h;
+    var ab=state.players.filter(function(p){return !here(p)}).length;
+    $('seg').innerHTML=[['all','Todos',state.players.length],['H','Homens',h],['M','Mulheres',m],['A','Faltaram',ab]].map(function(x){
+      return '<button type="button" data-act="flt" data-f="'+x[0]+'" aria-pressed="'+(filter===x[0])+'">'+x[1]+' ('+x[2]+')</button>';
+    }).join('');
+  }
+  function render(){renderStats();renderChips();renderBracket();renderTeams();renderList()}
+
+  function setTab(t){
+    tab=t;document.body.dataset.tab=t;
+    var bs=document.querySelectorAll('#nav button');
+    for(var i=0;i<bs.length;i++){if(bs[i].dataset.tab===t)bs[i].setAttribute('aria-current','page');else bs[i].removeAttribute('aria-current')}
+    window.scrollTo(0,0);
+  }
+  function ask(text,fn){pending=fn;$('confirmText').textContent=text;$('confirm').hidden=false}
+
+  /* eventos */
+  document.addEventListener('click',function(e){
+    var tb=e.target.closest('#nav button');if(tb){setTab(tb.dataset.tab);return}
+    var b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+    var act=b.dataset.act,id=+b.dataset.id,p;
+    if(act==='inc'||act==='dec'){
+      p=byId(id);if(!p)return;p.games=Math.max(0,p.games+(act==='inc'?1:-1));save();renderTeams();renderList();
+    }else if(act==='pick'){pickPlayer(id)}
+    else if(act==='drop'){moveTo(+b.dataset.t)}
+    else if(act==='played'){
+      var t=state.teams[+b.dataset.t];t.ids.forEach(function(i){byId(i).games++});save();renderTeams();renderList();toast('Partida registrada para o time '+colorOf(t.colorId).name);
+    }else if(act==='gen'){p=byId(id);p.g=p.g==='H'?'M':'H';save();renderStats();renderTeams();renderList()}
+    else if(act==='rm'){state.players=state.players.filter(function(q){return q.id!==id});save();render()}
+    else if(act==='flt'){filter=b.dataset.f;renderList()}
+    else if(act==='pres'){
+      p=byId(id);var was=here(p);p.present=!was;save();render();
+      toast(was?p.name+' faltou e saiu dos times. Sorteie de novo para reequilibrar.':p.name+' voltou. Entra no próximo sorteio.');
+    }
+    else if(act==='win'){winGame(b.dataset.cid)}
+    else if(act==='up'){moveRow(+b.dataset.i,-1)}
+    else if(act==='down'){moveRow(+b.dataset.i,1)}
+    else if(act==='tog'){var c=colorOf(b.dataset.cid);c.on=!c.on;save();renderChips();renderStats()}
+    else if(act==='delc'){state.colors=state.colors.filter(function(c){return c.id!==b.dataset.cid});save();render()}
+  });
+  $('plist').addEventListener('change',function(e){
+    if(!e.target.classList.contains('pn'))return;
+    var li=e.target.closest('.pl'),p=byId(+li.dataset.id);
+    p.name=e.target.value.trim()||p.name;state.example=false;save();renderStats();renderTeams();renderBracket();
+  });
+  function bulk(g){
+    var n=addNames($('bulk').value.split(/\r?\n/),g);
+    if(!n){toast('Cole pelo menos um nome');return}
+    $('bulk').value='';save();render();toast(n+(n===1?' nome adicionado':' nomes adicionados'));
+  }
+  $('bulkH').onclick=function(){bulk('H')};
+  $('bulkM').onclick=function(){bulk('M')};
+  $('addForm').onsubmit=function(e){
+    e.preventDefault();
+    if(addNames([$('addName').value],$('addG').value)){$('addName').value='';save();render();toast('Nome adicionado')}
+    $('addName').focus();
+  };
+  $('colorForm').onsubmit=function(e){
+    e.preventDefault();
+    var n=$('cName').value.trim();if(!n){toast('Dê um nome para a cor');return}
+    state.colors.push({id:'c'+Date.now(),name:n,hex:$('cHex').value,on:true,custom:true});
+    $('cName').value='';save();render();
+  };
+  $('drawBtn').onclick=draw;$('drawBtn2').onclick=draw;
+  $('tipCancel').onclick=function(){sel=null;renderTeams();renderBracket()};
+  $('allBtn').onclick=function(){state.players.forEach(function(p){p.present=true});save();render();toast('Todos marcados como presentes')};
+  $('zeroBtn').onclick=function(){ask('Zerar as partidas de todos?',function(){state.players.forEach(function(p){p.games=0});save();render()})};
+  $('clearBtn').onclick=function(){ask('Apagar todos os nomes e times?',function(){state.players=[];state.teams=[];state.order=[];state.streak=null;state.nextId=1;state.example=false;sel=null;save();render()})};
+  $('yes').onclick=function(){var f=pending;pending=null;$('confirm').hidden=true;if(f)f()};
+  $('no').onclick=function(){pending=null;$('confirm').hidden=true};
+  $('maxTeam').value=String(state.max||6);
+  $('maxTeam').onchange=function(){state.max=+$('maxTeam').value;save();renderStats()};
+  $('limit').value=String(state.limit||2);
+  $('limit').onchange=function(){state.limit=+$('limit').value;save();renderBracket()};
+
+  /* arrastar times na chave (dedo ou mouse). Uma camada transparente captura o gesto, então a lista pode ser redesenhada durante o arrasto. */
+  function pointedRow(x,y){
+    var rows=document.querySelectorAll('#bracket .orow'),best=null,bd=1e12,i,r;
+    for(i=0;i<rows.length;i++){
+      r=rows[i].getBoundingClientRect();
+      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return rows[i];
+    }
+    for(i=0;i<rows.length;i++){
+      r=rows[i].getBoundingClientRect();
+      var cx=r.left+r.width/2,cy=r.top+r.height/2,d=(cx-x)*(cx-x)+(cy-y)*(cy-y);
+      if(d<bd){bd=d;best=rows[i]}
+    }
+    return best;
+  }
+  function dragUpdate(){
+    if(!drag||Date.now()<drag.cool)return;
+    var row=pointedRow(drag.x,drag.y);if(!row)return;
+    var to=+row.dataset.i,from=state.order.indexOf(drag.id);
+    if(from>=0&&to!==from){state.order.splice(from,1);state.order.splice(to,0,drag.id);drag.cool=Date.now()+160;renderBracket()}
+  }
+  function dragEnd(){
+    if(!drag)return;
+    clearInterval(drag.timer);drag.ov.remove();drag=null;
+    fixStreak();save();renderBracket();renderTeams();
+  }
+  document.addEventListener('pointerdown',function(e){
+    var gr=e.target.closest('#bracket .grab');
+    if(!gr||(e.pointerType==='mouse'&&e.button>0))return;
+    var row=gr.closest('.orow'),c=colorOf(row.dataset.cid);
+    e.preventDefault();
+    var ov=document.createElement('div');ov.className='dragov';
+    var gh=document.createElement('div');gh.className='ghost';gh.style.setProperty('--c',c.hex);gh.textContent='Time '+c.name;
+    ov.appendChild(gh);document.body.appendChild(ov);
+    drag={id:row.dataset.cid,ov:ov,gh:gh,x:e.clientX,y:e.clientY,cool:0};
+    gh.style.transform='translate('+(e.clientX+12)+'px,'+(e.clientY-30)+'px)';
+    try{ov.setPointerCapture(e.pointerId)}catch(err){}
+    ov.addEventListener('pointermove',function(ev){
+      if(!drag)return;drag.x=ev.clientX;drag.y=ev.clientY;
+      gh.style.transform='translate('+(ev.clientX+12)+'px,'+(ev.clientY-30)+'px)';dragUpdate();
+    });
+    ov.addEventListener('pointerup',dragEnd);
+    ov.addEventListener('pointercancel',dragEnd);
+    drag.timer=setInterval(function(){
+      if(!drag)return;
+      if(drag.y<90)window.scrollBy(0,-14);else if(drag.y>window.innerHeight-150)window.scrollBy(0,14);
+      dragUpdate();
+    },40);
+    renderBracket();
+  });
+
+  var nodes=document.querySelectorAll('[data-icon]');
+  for(var k=0;k<nodes.length;k++)nodes[k].innerHTML=icon(nodes[k].dataset.icon);
+  render();
+  setTab(state.teams.length?'game':'setup');
+})();
+</script>
+
+</body></html>
