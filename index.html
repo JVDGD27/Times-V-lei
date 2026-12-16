@@ -167,7 +167,7 @@ select{font-weight:600}
   <header class="head">
     <div>
       <h1>Times do Vôlei</h1>
-      <p class="sub">Padre Francisco</p>
+      <p class="sub">Padre Francisco • <span id="syncStatus">Conectando...</span></p>
     </div>
     <div class="stats" id="stats" aria-live="polite"></div>
   </header>
@@ -203,7 +203,9 @@ select{font-weight:600}
         <div class="badge b1" aria-hidden="true" data-icon="plus"></div>
         <h3 style="font-size:1.25rem">Quem veio</h3>
         <label class="hint" for="bulk">Cole os nomes, um por linha, e escolha se são homens ou mulheres.</label>
-        <textarea id="bulk" rows="5" placeholder="Maria&#10;João&#10;Ana"></textarea>
+        <textarea id="bulk" rows="5" placeholder="Maria
+João
+Ana"></textarea>
         <div class="row">
           <button class="btn y" id="bulkH" type="button">Adicionar como homens</button>
           <button class="btn" id="bulkM" type="button" style="background:var(--pink);color:var(--on)">Adicionar como mulheres</button>
@@ -265,6 +267,7 @@ select{font-weight:600}
 <script>
 (function(){
   var KEY='times-cores-volei-v1';
+  var DB_URL='https://times-volei-default-rtdb.firebaseio.com/volei_state.json';
   var $=function(id){return document.getElementById(id)};
   var DEF=[['vermelho','Vermelho','#F2545B'],['azul','Azul','#4D8BFF'],['amarelo','Amarelo','#FFC800'],['verde','Verde','#25B58A'],['rosa','Rosa','#FF8FE8'],['laranja','Laranja','#FF8A3D'],['roxo','Roxo','#A27BFF']];
   var ICONS={
@@ -277,8 +280,21 @@ select{font-weight:600}
 
   var state=load()||sample();
   var sel=null,pending=null,drag=null,tab='game',filter='all';
+  var isInitialTabSet=false;
+
+  function setStatus(txt){var el=$('syncStatus');if(el)el.textContent=txt}
   function here(p){return p.present!==false}
   function byName(a,b){return a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})}
+
+  function normalize(o){
+    if(!o||!o.players||!o.colors)return null;
+    o.colors.forEach(function(c){if(!c.custom)DEF.forEach(function(d){if(d[0]===c.id)c.hex=d[2]})});
+    o.teams=o.teams||[];
+    o.order=o.order||[];
+    o.max=o.max||6;
+    o.limit=o.limit||2;
+    return o;
+  }
 
   function sample(){
     var men=['Bruno','Carlos','Diego','Eduardo','Felipe','Gustavo','Henrique','Igor','João','Lucas','Marcos','Nelson','Otávio','Paulo'];
@@ -292,18 +308,68 @@ select{font-weight:600}
   function load(){
     try{
       var s=localStorage.getItem(KEY);
-      if(s){
-        var o=JSON.parse(s);
-        if(o&&o.players&&o.colors){
-          o.colors.forEach(function(c){if(!c.custom)DEF.forEach(function(d){if(d[0]===c.id)c.hex=d[2]})});
-          o.teams=o.teams||[];o.max=o.max||6;return o;
-        }
-      }
+      if(s)return normalize(JSON.parse(s));
     }catch(e){}
     return null;
   }
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
-  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+  function save(){
+    saveLocal();
+    setStatus('Salvando...');
+    fetch(DB_URL,{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(state)
+    }).then(function(r){
+      setStatus(r.ok?'Ao vivo':'Erro ao salvar');
+    }).catch(function(){
+      setStatus('Offline (salvo local)');
+    });
+  }
+
+  function applyRemote(data){
+    var norm=normalize(data);
+    if(!norm)return;
+    var incoming=JSON.stringify(norm);
+    if(incoming===JSON.stringify(state))return;
+    state=norm;
+    sel=null;
+    saveLocal();
+    $('maxTeam').value=String(state.max||6);
+    $('limit').value=String(state.limit||2);
+    render();
+    if(!isInitialTabSet){
+      setTab(state.teams.length?'game':'setup');
+      isInitialTabSet=true;
+    }
+  }
+
+  function startSync(){
+    if(typeof EventSource!=='undefined'){
+      var es=new EventSource(DB_URL);
+      es.onopen=function(){setStatus('Ao vivo')};
+      es.addEventListener('put',function(e){
+        try{
+          var msg=JSON.parse(e.data);
+          if(msg&&msg.data){applyRemote(msg.data)}
+          else if(msg&&msg.path==='/'&&msg.data===null){save()}
+        }catch(err){}
+      });
+      es.addEventListener('patch',function(){
+        fetch(DB_URL).then(function(r){return r.json()}).then(function(d){if(d)applyRemote(d)}).catch(function(){});
+      });
+      es.onerror=function(){setStatus('Reconectando...')};
+    }else{
+      setInterval(function(){
+        fetch(DB_URL).then(function(r){return r.json()}).then(function(d){
+          setStatus('Ao vivo');
+          if(d)applyRemote(d);
+        }).catch(function(){setStatus('Offline')});
+      },3000);
+    }
+  }
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&','<':'<','>':'>','"':'"'}[c]})}
   function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},2600)}
   function byId(id){for(var i=0;i<state.players.length;i++)if(state.players[i].id===id)return state.players[i];return null}
   function colorOf(id){for(var i=0;i<state.colors.length;i++)if(state.colors[i].id===id)return state.colors[i];return null}
@@ -344,15 +410,15 @@ select{font-weight:600}
   function clean(){
     var seen={};
     state.teams=state.teams.filter(function(t){return colorOf(t.colorId)}).map(function(t){
-      t.ids=t.ids.filter(function(id){if(!byId(id)||!here(byId(id))||seen[id])return false;seen[id]=1;return true});return t;
+      t.ids=(t.ids||[]).filter(function(id){if(!byId(id)||!here(byId(id))||seen[id])return false;seen[id]=1;return true});return t;
     });
   }
   function unassigned(){
-    var inT={};state.teams.forEach(function(t){t.ids.forEach(function(id){inT[id]=1})});
+    var inT={};state.teams.forEach(function(t){(t.ids||[]).forEach(function(id){inT[id]=1})});
     return state.players.filter(function(p){return here(p)&&!inT[p.id]}).sort(byName);
   }
   function locate(id){
-    for(var i=0;i<state.teams.length;i++){var k=state.teams[i].ids.indexOf(id);if(k>=0)return {t:i,k:k}}
+    for(var i=0;i<state.teams.length;i++){var k=(state.teams[i].ids||[]).indexOf(id);if(k>=0)return {t:i,k:k}}
     return {t:-1,k:-1};
   }
   function pickPlayer(id){
@@ -372,9 +438,9 @@ select{font-weight:600}
   }
   function moveTo(ti){
     if(sel===null)return;
-    if(ti>=0&&state.teams[ti].ids.length>=(state.max||6)){toast('Time cheio: máximo de '+(state.max||6)+' pessoas. Troque por alguém do time.');return}
-    state.teams.forEach(function(t){var k=t.ids.indexOf(sel);if(k>=0)t.ids.splice(k,1)});
-    if(ti>=0)state.teams[ti].ids.push(sel);
+    if(ti>=0&&(state.teams[ti].ids||[]).length>=(state.max||6)){toast('Time cheio: máximo de '+(state.max||6)+' pessoas. Troque por alguém do time.');return}
+    state.teams.forEach(function(t){var k=(t.ids||[]).indexOf(sel);if(k>=0)t.ids.splice(k,1)});
+    if(ti>=0){state.teams[ti].ids=state.teams[ti].ids||[];state.teams[ti].ids.push(sel)}
     sel=null;save();renderTeams();renderBracket();
   }
   function addNames(lines,g){
@@ -404,7 +470,7 @@ select{font-weight:600}
     syncOrder();var o=state.order;
     if(o.length<2||(o[0]!==cid&&o[1]!==cid))return;
     var loser=o[0]===cid?o[1]:o[0],limit=state.limit||2,rest=o.slice(2),msg;
-    [cid,loser].forEach(function(id){var t=teamOf(id);if(t)t.ids.forEach(function(pid){byId(pid).games++})});
+    [cid,loser].forEach(function(id){var t=teamOf(id);if(t)(t.ids||[]).forEach(function(pid){byId(pid).games++})});
     var n=(state.streak&&state.streak.id===cid)?state.streak.n+1:1;
     if(n>=limit){
       state.order=rest.concat([cid,loser]);state.streak=null;
@@ -445,7 +511,7 @@ select{font-weight:600}
   }
 
   function courtRow(id,i){
-    var c=colorOf(id),t=teamOf(id),ms=t?t.ids.map(byId).sort(byName):[];
+    var c=colorOf(id),t=teamOf(id),ms=t?(t.ids||[]).map(byId).sort(byName):[];
     var st=state.streak&&state.streak.id===id?'<span class="pill">'+state.streak.n+' de '+(state.limit||2)+' vitórias seguidas</span>':'';
     return '<article class="orow court'+(drag&&drag.id===id?' ghosting':'')+'" data-i="'+i+'" data-cid="'+esc(id)+'" style="--c:'+c.hex+'">'+
       '<div class="badge'+(i?' b2':' b1')+'" aria-hidden="true">'+icon('trophy')+'</div>'+
@@ -456,7 +522,7 @@ select{font-weight:600}
       '<button type="button" class="sq" data-act="down" data-i="'+i+'" aria-label="Mandar o time '+esc(c.name)+' para baixo na ordem">▼</button></div></article>';
   }
   function queueRow(id,i,last){
-    var c=colorOf(id),t=teamOf(id),n=t?t.ids.length:0;
+    var c=colorOf(id),t=teamOf(id),n=t?(t.ids||[]).length:0;
     return '<div class="orow queue'+(drag&&drag.id===id?' ghosting':'')+'" data-i="'+i+'" data-cid="'+esc(id)+'" style="--c:'+c.hex+'">'+
       '<span class="grab" role="button" aria-label="Arrastar o time '+esc(c.name)+'">⋮⋮</span><span class="qn">'+(i-1)+'º</span>'+
       '<div class="qname"><b>Time '+esc(c.name)+'</b><small>'+n+' pessoas</small></div>'+
@@ -483,7 +549,7 @@ select{font-weight:600}
       return state.order.indexOf(state.teams[a].colorId)-state.order.indexOf(state.teams[b].colorId);
     });
     idxs.forEach(function(i){
-      var t=state.teams[i],c=colorOf(t.colorId),ms=t.ids.map(byId).sort(byName);
+      var t=state.teams[i],c=colorOf(t.colorId),ms=(t.ids||[]).map(byId).sort(byName);
       var h=ms.filter(function(p){return p.g==='H'}).length;
       var pos=state.order.indexOf(t.colorId);
       var where=pos<2?'Em quadra':(pos-1)+'º da fila';
@@ -536,7 +602,7 @@ select{font-weight:600}
     }else if(act==='pick'){pickPlayer(id)}
     else if(act==='drop'){moveTo(+b.dataset.t)}
     else if(act==='played'){
-      var t=state.teams[+b.dataset.t];t.ids.forEach(function(i){byId(i).games++});save();renderTeams();renderList();toast('Partida registrada para o time '+colorOf(t.colorId).name);
+      var t=state.teams[+b.dataset.t];(t.ids||[]).forEach(function(i){byId(i).games++});save();renderTeams();renderList();toast('Partida registrada para o time '+colorOf(t.colorId).name);
     }else if(act==='gen'){p=byId(id);p.g=p.g==='H'?'M':'H';save();renderStats();renderTeams();renderList()}
     else if(act==='rm'){state.players=state.players.filter(function(q){return q.id!==id});save();render()}
     else if(act==='flt'){filter=b.dataset.f;renderList()}
@@ -585,7 +651,7 @@ select{font-weight:600}
   $('limit').value=String(state.limit||2);
   $('limit').onchange=function(){state.limit=+$('limit').value;save();renderBracket()};
 
-  /* arrastar times na chave (dedo ou mouse). Uma camada transparente captura o gesto, então a lista pode ser redesenhada durante o arrasto. */
+  /* arrastar times na chave (dedo ou mouse) */
   function pointedRow(x,y){
     var rows=document.querySelectorAll('#bracket .orow'),best=null,bd=1e12,i,r;
     for(i=0;i<rows.length;i++){
@@ -639,6 +705,7 @@ select{font-weight:600}
   for(var k=0;k<nodes.length;k++)nodes[k].innerHTML=icon(nodes[k].dataset.icon);
   render();
   setTab(state.teams.length?'game':'setup');
+  startSync();
 })();
 </script>
 
